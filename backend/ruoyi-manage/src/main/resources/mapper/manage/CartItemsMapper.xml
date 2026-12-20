@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.manage.mapper.CartItemsMapper">
+
+    <resultMap type="CartItems" id="CartItemsResult">
+        <result property="cartId"    column="cart_id"    />
+        <result property="userId"    column="user_id"    />
+        <result property="productId"    column="product_id"    />
+        <result property="quantity"    column="quantity"    />
+        <result property="createTime"    column="create_time"    />
+    </resultMap>
+
+    <resultMap type="CartItems" id="CartItemsWithProductResult" extends="CartItemsResult">
+        <association property="product" javaType="com.ruoyi.manage.domain.Products">
+            <result property="productId" column="product_id"/>
+            <result property="productName" column="product_name"/>
+            <result property="price" column="price"/>
+            <result property="stockQuantity" column="stock_quantity"/>
+            <result property="status" column="status"/>
+        </association>
+    </resultMap>
+
+    <sql id="selectCartItemsVo">
+        select cart_id, user_id, product_id, quantity, create_time from tb_cart_items
+    </sql>
+
+    <select id="selectCartItemsList" parameterType="CartItems" resultMap="CartItemsResult">
+        select ci.cart_id, ci.user_id, ci.product_id, ci.quantity, ci.create_time
+        from tb_cart_items ci
+        <if test="productName != null and productName != ''">
+            left join tb_products p on ci.product_id = p.product_id
+        </if>
+        <where>
+            <if test="userId != null "> and ci.user_id = #{userId}</if>
+            <if test="productId != null "> and ci.product_id = #{productId}</if>
+            <if test="quantity != null "> and ci.quantity = #{quantity}</if>
+            <if test="productName != null and productName != ''"> and p.product_name like concat('%', #{productName}, '%')</if>
+        </where>
+    </select>
+
+    <select id="selectCartItemsByCartId" parameterType="Long" resultMap="CartItemsResult">
+        <include refid="selectCartItemsVo"/>
+        where cart_id = #{cartId}
+    </select>
+
+    <select id="selectCartItemsWithProductsByUserId" parameterType="Long" resultMap="CartItemsWithProductResult">
+        select
+            ci.cart_id,
+            ci.user_id,
+            ci.product_id,
+            ci.quantity,
+            ci.create_time,
+            p.product_name,
+            p.price,
+            p.stock_quantity,
+            p.status
+        from tb_cart_items ci
+                 left join tb_products p on ci.product_id = p.product_id
+        where ci.user_id = #{userId}
+    </select>
+
+    <select id="selectCartItemsByUserIdAndProductId" resultMap="CartItemsResult">
+        <include refid="selectCartItemsVo"/>
+        where user_id = #{userId} and product_id = #{productId}
+        limit 1
+    </select>
+    
+    <select id="selectCartItemsListByUserIdAndProductId" resultMap="CartItemsResult">
+        <include refid="selectCartItemsVo"/>
+        where user_id = #{userId} and product_id = #{productId}
+        order by cart_id asc
+    </select>
+
+    <insert id="insertCartItems" parameterType="CartItems" useGeneratedKeys="true" keyProperty="cartId">
+        insert into tb_cart_items
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="userId != null">user_id,</if>
+            <if test="productId != null">product_id,</if>
+            <if test="quantity != null">quantity,</if>
+            <if test="createTime != null">create_time,</if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="userId != null">#{userId},</if>
+            <if test="productId != null">#{productId},</if>
+            <if test="quantity != null">#{quantity},</if>
+            <if test="createTime != null">#{createTime},</if>
+        </trim>
+    </insert>
+
+    <update id="updateCartItems" parameterType="CartItems">
+        update tb_cart_items
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="userId != null">user_id = #{userId},</if>
+            <if test="productId != null">product_id = #{productId},</if>
+            <if test="quantity != null">quantity = #{quantity},</if>
+            <if test="createTime != null">create_time = #{createTime},</if>
+        </trim>
+        where cart_id = #{cartId}
+    </update>
+
+    <delete id="deleteCartItemsByCartId" parameterType="Long">
+        delete from tb_cart_items where cart_id = #{cartId}
+    </delete>
+
+    <delete id="deleteCartItemsByCartIds" parameterType="Long">
+        delete from tb_cart_items where cart_id in
+        <foreach item="cartId" collection="array" open="(" separator="," close=")">
+            #{cartId}
+        </foreach>
+    </delete>
+</mapper>

@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.manage.mapper.AfterSalesMapper">
+
+    <resultMap type="AfterSales" id="AfterSalesResult">
+        <result property="afterSalesId"    column="after_sales_id"    />
+        <result property="orderId"    column="order_id"    />
+        <result property="userId"    column="user_id"    />
+        <result property="engineerId"    column="engineer_id"    />
+        <result property="serviceType"    column="service_type"    />
+        <result property="problemDescription"    column="problem_description"    />
+        <result property="serviceStatus"    column="service_status"    />
+        <result property="scheduledDate"    column="scheduled_date"    />
+        <result property="scheduledTime"    column="scheduled_time"    />
+        <result property="createTime"    column="create_time"    />
+        <result property="orderNumber"    column="order_number"    />
+        <result property="userName"    column="user_name"    />
+        <result property="itemId"    column="item_id"    />
+        <result property="productName"    column="product_name"    />
+        <result property="engineerName"    column="engineer_name"    />
+    </resultMap>
+
+    <sql id="selectAfterSalesVo">
+        select
+        a.after_sales_id,
+        a.order_id,
+        a.user_id,
+        a.engineer_id,
+        a.service_type,
+        a.problem_description,
+        a.service_status,
+        a.scheduled_date,
+        a.scheduled_time,
+        a.create_time,
+        o.order_number,
+        u.user_name as user_name,  <!-- 修改这里：使用 sys_user 的 user_name -->
+        a.item_id,
+        oi.product_name,
+        e.nick_name as engineer_name  <!-- 关联工程师表获取工程师昵称 -->
+        from tb_after_sales a
+        left join tb_orders o on a.order_id = o.order_id
+        left join sys_user u on a.user_id = u.user_id  <!-- 修改这里：关联 sys_user 表 -->
+        left join tb_order_items oi on a.item_id = oi.item_id  <!-- 关联订单项表获取商品名称 -->
+        left join sys_user e on a.engineer_id = e.user_id  <!-- 关联工程师表获取工程师信息 -->
+    </sql>
+
+    <select id="selectAfterSalesList" parameterType="AfterSales" resultMap="AfterSalesResult">
+        <include refid="selectAfterSalesVo"/>
+        <where>
+            <if test="orderId != null "> and a.order_id = #{orderId}</if>
+            <if test="userId != null "> and a.user_id = #{userId}</if>
+            <if test="engineerId != null "> and a.engineer_id = #{engineerId}</if>
+            <if test="serviceType != null  and serviceType != ''"> and a.service_type = #{serviceType}</if>
+            <if test="problemDescription != null  and problemDescription != ''"> and a.problem_description = #{problemDescription}</if>
+            <if test="serviceStatus != null  and serviceStatus != ''"> and a.service_status = #{serviceStatus}</if>
+            <if test="scheduledDate != null "> and a.scheduled_date = #{scheduledDate}</if>
+            <if test="scheduledTime != null  and scheduledTime != ''"> and a.scheduled_time = #{scheduledTime}</if>
+        </where>
+        order by a.create_time desc
+    </select>
+
+    <select id="selectAfterSalesByAfterSalesId" parameterType="Long" resultMap="AfterSalesResult">
+        <include refid="selectAfterSalesVo"/>
+        where a.after_sales_id = #{afterSalesId}
+    </select>
+
+    <insert id="insertAfterSales" parameterType="AfterSales" useGeneratedKeys="true" keyProperty="afterSalesId">
+        insert into tb_after_sales
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="orderId != null">order_id,</if>
+            <if test="userId != null">user_id,</if>
+            <if test="engineerId != null">engineer_id,</if>
+            <if test="serviceType != null and serviceType != ''">service_type,</if>
+            <if test="problemDescription != null and problemDescription != ''">problem_description,</if>
+            <if test="serviceStatus != null and serviceStatus != ''">service_status,</if>
+            <if test="scheduledDate != null">scheduled_date,</if>
+            <if test="scheduledTime != null">scheduled_time,</if>
+            <if test="itemId != null">item_id,</if>
+            <if test="createTime != null">create_time,</if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="orderId != null">#{orderId},</if>
+            <if test="userId != null">#{userId},</if>
+            <if test="engineerId != null">#{engineerId},</if>
+            <if test="serviceType != null and serviceType != ''">#{serviceType},</if>
+            <if test="problemDescription != null and problemDescription != ''">#{problemDescription},</if>
+            <if test="serviceStatus != null and serviceStatus != ''">#{serviceStatus},</if>
+            <if test="scheduledDate != null">#{scheduledDate},</if>
+            <if test="scheduledTime != null">#{scheduledTime},</if>
+            <if test="itemId != null">#{itemId},</if>
+            <if test="createTime != null">#{createTime},</if>
+        </trim>
+    </insert>
+
+    <update id="updateAfterSales" parameterType="AfterSales">
+        update tb_after_sales
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="orderId != null">order_id = #{orderId},</if>
+            <if test="userId != null">user_id = #{userId},</if>
+            <if test="engineerId != null">engineer_id = #{engineerId},</if>
+            <if test="serviceType != null and serviceType != ''">service_type = #{serviceType},</if>
+            <if test="problemDescription != null and problemDescription != ''">problem_description = #{problemDescription},</if>
+            <if test="serviceStatus != null and serviceStatus != ''">service_status = #{serviceStatus},</if>
+            <if test="scheduledDate != null">scheduled_date = #{scheduledDate},</if>
+            <if test="scheduledTime != null">scheduled_time = #{scheduledTime},</if>
+            <if test="itemId != null">item_id = #{itemId},</if>
+            <if test="createTime != null">create_time = #{createTime},</if>
+        </trim>
+        where after_sales_id = #{afterSalesId}
+    </update>
+
+    <delete id="deleteAfterSalesByAfterSalesId" parameterType="Long">
+        delete from tb_after_sales where after_sales_id = #{afterSalesId}
+    </delete>
+
+    <delete id="deleteAfterSalesByAfterSalesIds" parameterType="String">
+        delete from tb_after_sales where after_sales_id in
+        <foreach item="afterSalesId" collection="array" open="(" separator="," close=")">
+            #{afterSalesId}
+        </foreach>
+    </delete>
+</mapper>

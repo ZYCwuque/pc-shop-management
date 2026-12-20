@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.manage.mapper.ProductsMapper">
+
+    <resultMap type="Products" id="ProductsResult">
+        <result property="productId"    column="product_id"    />
+        <result property="productName"    column="product_name"    />
+        <result property="category"    column="category"    />
+        <result property="brand"    column="brand"    />
+        <result property="model"    column="model"    />
+        <result property="price"    column="price"    />
+        <result property="stockQuantity"    column="stock_quantity"    />
+        <result property="description"    column="description"    />
+        <result property="specifications"    column="specifications"    />
+        <result property="images"    column="images"    />
+        <result property="status"    column="status"    />
+        <result property="createTime"    column="create_time"    />
+    </resultMap>
+
+    <sql id="selectProductsVo">
+        select product_id, product_name, category, brand, model, price, stock_quantity, description, specifications, images, status, create_time from tb_products
+    </sql>
+
+    <select id="selectProductsList" parameterType="Products" resultMap="ProductsResult">
+        <include refid="selectProductsVo"/>
+        <where>
+            <if test="productName != null  and productName != ''"> and product_name like concat('%', #{productName}, '%')</if>
+            <if test="category != null  and category != ''"> and category = #{category}</if>
+            <if test="brand != null  and brand != ''"> and brand = #{brand}</if>
+            <if test="model != null  and model != ''"> and model = #{model}</if>
+            <if test="price != null "> and price = #{price}</if>
+            <if test="stockQuantity != null "> and stock_quantity = #{stockQuantity}</if>
+            <if test="status != null "> and status = #{status}</if>
+        </where>
+    </select>
+
+    <select id="selectProductsByProductId" parameterType="Long" resultMap="ProductsResult">
+        <include refid="selectProductsVo"/>
+        where product_id = #{productId}
+    </select>
+
+    <insert id="insertProducts" parameterType="Products" useGeneratedKeys="true" keyProperty="productId">
+        insert into tb_products
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="productName != null and productName != ''">product_name,</if>
+            <if test="category != null and category != ''">category,</if>
+            <if test="brand != null and brand != ''">brand,</if>
+            <if test="model != null and model != ''">model,</if>
+            <if test="price != null">price,</if>
+            <if test="stockQuantity != null">stock_quantity,</if>
+            <if test="description != null">description,</if>
+            <if test="specifications != null">specifications,</if>
+            <if test="images != null">images,</if>
+            <if test="status != null">status,</if>
+            <if test="createTime != null">create_time,</if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="productName != null and productName != ''">#{productName},</if>
+            <if test="category != null and category != ''">#{category},</if>
+            <if test="brand != null and brand != ''">#{brand},</if>
+            <if test="model != null and model != ''">#{model},</if>
+            <if test="price != null">#{price},</if>
+            <if test="stockQuantity != null">#{stockQuantity},</if>
+            <if test="description != null">#{description},</if>
+            <if test="specifications != null">#{specifications},</if>
+            <if test="images != null">#{images},</if>
+            <if test="status != null">#{status},</if>
+            <if test="createTime != null">#{createTime},</if>
+        </trim>
+    </insert>
+
+    <update id="updateProducts" parameterType="Products">
+        update tb_products
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="productName != null and productName != ''">product_name = #{productName},</if>
+            <if test="category != null and category != ''">category = #{category},</if>
+            <if test="brand != null and brand != ''">brand = #{brand},</if>
+            <if test="model != null and model != ''">model = #{model},</if>
+            <if test="price != null">price = #{price},</if>
+            <if test="stockQuantity != null">stock_quantity = #{stockQuantity},</if>
+            <if test="description != null">description = #{description},</if>
+            <if test="specifications != null">specifications = #{specifications},</if>
+            <choose>
+                <when test="images != null and images != ''">
+                    images = #{images},
+                </when>
+                <otherwise>
+                    images = null,
+                </otherwise>
+            </choose>
+            <if test="status != null">status = #{status},</if>
+            <if test="createTime != null">create_time = #{createTime},</if>
+        </trim>
+        where product_id = #{productId}
+    </update>
+
+    <delete id="deleteProductsByProductId" parameterType="Long">
+        delete from tb_products where product_id = #{productId}
+    </delete>
+
+    <delete id="deleteProductsByProductIds" parameterType="Long">
+        delete from tb_products where product_id in
+        <foreach item="productId" collection="array" open="(" separator="," close=")">
+            #{productId}
+        </foreach>
+    </delete>
+
+    <!-- 其他方法可以先注释掉，需要时再实现 -->
+    <!--
+    <select id="selectProductsByCategory" parameterType="String" resultMap="ProductsResult">
+        <include refid="selectProductsVo"/>
+        where category = #{category}
+    </select>
+
+    <select id="selectAllCategories" resultType="String">
+        select distinct category from tb_products where category is not null
+    </select>
+
+    <update id="updateProductsCategory">
+        update tb_products set category = #{newCategory} where category = #{oldCategory}
+    </update>
+
+    <update id="clearProductsCategory">
+        update tb_products set category = null where category = #{categoryName}
+    </update>
+    -->
+</mapper>
