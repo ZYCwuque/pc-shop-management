@@ -73,11 +73,33 @@
             <if test="orderNumber != null and orderNumber != ''">order_number = #{orderNumber},</if>
             <if test="userId != null">user_id = #{userId},</if>
             <if test="totalAmount != null">total_amount = #{totalAmount},</if>
-            <if test="orderStatus != null and orderStatus != ''">order_status = #{orderStatus},</if>
             <if test="receiverInfo != null and receiverInfo != ''">receiver_info = #{receiverInfo},</if>
             <if test="createTime != null">create_time = #{createTime},</if>
         </trim>
         where order_id = #{orderId}
+        <if test="orderStatus != null and orderStatus != ''">and order_status = #{orderStatus}</if>
+    </update>
+
+    <update id="shipOrder">
+        update tb_orders set order_status = 'shipped'
+        where order_id = #{orderId} and order_status = 'to_ship'
+    </update>
+
+    <update id="confirmReceipt">
+        update tb_orders set order_status = 'completed'
+        where order_id = #{orderId} and order_status = 'shipped'
+        <if test="userId != null">and user_id = #{userId}</if>
+    </update>
+
+    <update id="cancelOrder">
+        update tb_orders set order_status = 'cancelled'
+        where order_id = #{orderId} and order_status = 'to_ship'
+        <if test="userId != null">and user_id = #{userId}</if>
+    </update>
+
+    <update id="returnOrder">
+        update tb_orders set order_status = 'returned'
+        where order_id = #{orderId} and order_status in ('shipped', 'completed')
     </update>
 
     <delete id="deleteOrdersByOrderId" parameterType="Long">

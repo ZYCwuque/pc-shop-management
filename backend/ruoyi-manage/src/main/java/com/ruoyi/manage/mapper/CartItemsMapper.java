@@ -20,6 +20,8 @@ public interface CartItemsMapper
      */
     public CartItems selectCartItemsByCartId(Long cartId);
 
+    List<CartItems> lockForCheckout(@Param("userId") Long userId, @Param("cartIds") Long[] cartIds);
+
     /**
      * 查询购物车列表
      *

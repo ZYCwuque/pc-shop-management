@@ -3,6 +3,7 @@ package com.ruoyi.manage.mapper;
 import java.util.List;
 import java.util.Map;
 import org.apache.ibatis.annotations.MapKey;
+import org.apache.ibatis.annotations.Param;
 import com.ruoyi.manage.domain.Products;
 
 /**
@@ -29,6 +30,12 @@ public interface ProductsMapper
      * 修改商品
      */
     public int updateProducts(Products products);
+
+    int deductStock(@Param("productId") Long productId, @Param("quantity") Long quantity);
+
+    int restoreStock(@Param("productId") Long productId, @Param("quantity") Long quantity);
+
+    int updateProductsCategory(@Param("oldCategory") String oldCategory, @Param("newCategory") String newCategory);
 
     /**
      * 删除商品
@@ -58,7 +65,7 @@ public interface ProductsMapper
     /**
      * 更新商品状态
      */
-    public int updateProductStatus(Long productId, Long status);
+    public int updateProductStatus(@Param("productId") Long productId, @Param("status") Long status);
 
     /**
      * 批量更新商品状态

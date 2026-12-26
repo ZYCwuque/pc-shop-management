@@ -89,19 +89,19 @@ public class OrdersController extends BaseController
     @PutMapping
     public AjaxResult edit(@RequestBody Orders orders)
     {
-        // 如果是buyer角色，只允许修改自己的订单，且只能将"待发货"状态改为"已取消"
-        if (getUserId() != null && SecurityUtils.hasRole("buyer")) {
+        // 买家只能操作自己的订单。服务层在写入时再次校验状态。
+        // hasRole 对 admin 也返回 true，管理角色不能落入买家限制。
+        if (getUserId() != null && SecurityUtils.hasRole("buyer")
+                && !SecurityUtils.hasRole("admin") && !SecurityUtils.hasRole("boss")) {
             // 验证该订单是否属于当前用户
             Orders existingOrder = ordersService.selectOrdersByOrderId(orders.getOrderId());
             if (existingOrder == null || !existingOrder.getUserId().equals(getUserId())) {
                 return error("无权修改该订单");
             }
-            // 只允许将"待发货"状态的订单改为"已取消"
-            if ("to_ship".equals(existingOrder.getOrderStatus()) && "cancelled".equals(orders.getOrderStatus())) {
-                // 允许取消订单
-            } else if (!existingOrder.getOrderStatus().equals(orders.getOrderStatus())) {
-                // 如果状态改变了但不是从"待发货"改为"已取消"，则不允许
-                return error("只能取消待发货状态的订单");
+            orders.setUserId(getUserId());
+            String target = orders.getOrderStatus();
+            if (!"cancelled".equals(target) && !"completed".equals(target) && !"to_ship".equals(target)) {
+                return error("只能取消待发货订单或确认已发货订单收货");
             }
         }
         return toAjax(ordersService.updateOrders(orders));

@@ -8,7 +8,8 @@ import com.ruoyi.manage.mapper.AfterSalesMapper;
 import com.ruoyi.manage.domain.AfterSales;
 import com.ruoyi.manage.service.IAfterSalesService;
 import com.ruoyi.manage.service.IOrdersService;
-import com.ruoyi.manage.domain.Orders;
+import com.ruoyi.common.exception.ServiceException;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * 售后Service业务层处理
@@ -58,6 +59,11 @@ public class AfterSalesServiceImpl implements IAfterSalesService
     @Override
     public int insertAfterSales(AfterSales afterSales)
     {
+        String status = afterSales.getServiceStatus();
+        if (status != null && !status.isEmpty() && !"pending".equals(status)) {
+            throw new ServiceException("新售后申请必须为待处理状态");
+        }
+        afterSales.setServiceStatus("pending");
         afterSales.setCreateTime(DateUtils.getNowDate());
         return afterSalesMapper.insertAfterSales(afterSales);
     }
@@ -69,34 +75,27 @@ public class AfterSalesServiceImpl implements IAfterSalesService
      * @return 结果
      */
     @Override
+    @Transactional
     public int updateAfterSales(AfterSales afterSales)
     {
-        // 获取更新前的售后记录，用于判断状态变化
-        AfterSales existingAfterSales = afterSalesMapper.selectAfterSalesByAfterSalesId(afterSales.getAfterSalesId());
-        
-        int result = afterSalesMapper.updateAfterSales(afterSales);
-        
-        // 如果退货服务完成，更新订单状态为"已退货"
-        if (result > 0 && existingAfterSales != null) {
-            // 检查是否为退货服务且状态变为已完成
-            if ("return".equals(afterSales.getServiceType()) 
-                && "completed".equals(afterSales.getServiceStatus())
-                && !"completed".equals(existingAfterSales.getServiceStatus())) {
-                // 更新订单状态为"已退货"
-                try {
-                    Orders order = ordersService.selectOrdersByOrderId(afterSales.getOrderId());
-                    if (order != null && !"returned".equals(order.getOrderStatus())) {
-                        order.setOrderStatus("returned");
-                        ordersService.updateOrders(order);
-                    }
-                } catch (Exception e) {
-                    // 记录日志但不影响售后更新
-                    System.err.println("更新订单状态为已退货失败: " + e.getMessage());
-                }
+        String target = afterSales.getServiceStatus();
+        if (target == null || target.isEmpty()) {
+            afterSales.setServiceStatus("pending");
+        } else if (!"pending".equals(target) && !"completed".equals(target)
+                && !"rejected".equals(target) && !"cancelled".equals(target)) {
+            throw new ServiceException("不允许的售后状态变更");
+        }
+        if (afterSalesMapper.updateAfterSales(afterSales) != 1) {
+            throw new ServiceException("售后申请已处理或信息不匹配");
+        }
+        if ("completed".equals(target)) {
+            // 条件更新成功后，持有该行写锁。使用数据库中的关联信息，不能依赖请求体。
+            AfterSales saved = afterSalesMapper.selectAfterSalesByAfterSalesId(afterSales.getAfterSalesId());
+            if ("return".equals(saved.getServiceType())) {
+                ordersService.completeReturn(saved.getOrderId(), saved.getItemId());
             }
         }
-        
-        return result;
+        return 1;
     }
 
     /**

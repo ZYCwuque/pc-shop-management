@@ -28,6 +28,9 @@ public interface IProductsService
      */
     public int updateProducts(Products products);
 
+    /** 上下架只修改状态，避免覆盖并发结算后的库存。 */
+    int updateProductStatus(Long productId, Long status);
+
     /**
      * 批量删除商品
      */

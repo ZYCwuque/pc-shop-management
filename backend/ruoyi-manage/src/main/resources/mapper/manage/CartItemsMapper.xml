@@ -45,6 +45,15 @@
         where cart_id = #{cartId}
     </select>
 
+    <select id="lockForCheckout" resultMap="CartItemsResult">
+        <include refid="selectCartItemsVo"/>
+        where user_id = #{userId} and cart_id in
+        <foreach item="id" collection="cartIds" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+        order by cart_id for update
+    </select>
+
     <select id="selectCartItemsWithProductsByUserId" parameterType="Long" resultMap="CartItemsWithProductResult">
         select
             ci.cart_id,

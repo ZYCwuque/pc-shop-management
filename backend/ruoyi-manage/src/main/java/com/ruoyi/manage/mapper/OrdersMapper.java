@@ -43,6 +43,14 @@ public interface OrdersMapper
      */
     public int updateOrders(Orders orders);
 
+    int shipOrder(Long orderId);
+
+    int confirmReceipt(Orders order);
+
+    int cancelOrder(Orders order);
+
+    int returnOrder(Long orderId);
+
     /**
      * 删除订单
      *

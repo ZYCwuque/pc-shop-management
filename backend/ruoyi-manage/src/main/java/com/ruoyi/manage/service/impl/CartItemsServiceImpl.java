@@ -2,9 +2,11 @@ package com.ruoyi.manage.service.impl;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicLong;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -12,6 +14,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.common.utils.DateUtils;
 import com.ruoyi.manage.domain.CartItems;
 import com.ruoyi.manage.domain.OrderItem;
@@ -32,6 +35,8 @@ import com.ruoyi.manage.service.ICartItemsService;
 @Service
 public class CartItemsServiceImpl implements ICartItemsService
 {
+    // 同一进程内并发结算保留原 ORD + 毫秒数字格式，跨进程仍由订单号唯一索引兜底。
+    private static final AtomicLong LAST_ORDER_TIME = new AtomicLong();
     private static final Logger logger = LoggerFactory.getLogger(CartItemsServiceImpl.class);
     
     @Autowired
@@ -251,32 +256,34 @@ public class CartItemsServiceImpl implements ICartItemsService
             throw new RuntimeException("请选择要结算的商品");
         }
 
-        List<CartItems> cartItemsToCheckout = new ArrayList<>();
+        // 锁定本次结算的购物车行。重复 ID、已结算或不属于本人的行均不能创建订单。
+        List<CartItems> cartItemsToCheckout = cartItemsMapper.lockForCheckout(userId, cartIds);
+        if (cartItemsToCheckout.size() != cartIds.length) {
+            throw new ServiceException("购物车项无效或已结算");
+        }
+        cartItemsToCheckout.sort(Comparator.comparing(CartItems::getProductId));
         BigDecimal totalAmount = BigDecimal.ZERO;
-        String orderNumber = "ORD" + System.currentTimeMillis();
+        String orderNumber = "ORD" + LAST_ORDER_TIME.updateAndGet(last -> Math.max(System.currentTimeMillis(), last + 1));
 
-        // 验证购物车项并计算总金额
-        for (Long cartId : cartIds) {
-            CartItems cartItem = cartItemsMapper.selectCartItemsByCartId(cartId);
-            if (cartItem == null || !cartItem.getUserId().equals(userId)) {
-                throw new RuntimeException("无效的购物车项: " + cartId);
+        for (CartItems cartItem : cartItemsToCheckout) {
+            if (cartItem.getQuantity() == null || cartItem.getQuantity() <= 0) {
+                throw new ServiceException("结算数量必须大于零");
             }
-
             Products product = productsMapper.selectProductsByProductId(cartItem.getProductId());
             if (product == null) {
                 throw new RuntimeException("商品不存在: " + cartItem.getProductId());
             }
-            if (product.getStatus() != 1) {
-                throw new RuntimeException("商品已下架: " + product.getProductName());
+            if (!Long.valueOf(1).equals(product.getStatus())) {
+                throw new ServiceException("商品已下架: " + product.getProductName());
             }
-            if (product.getStockQuantity() < cartItem.getQuantity()) {
-                throw new RuntimeException("商品库存不足: " + product.getProductName());
+            if (productsMapper.deductStock(product.getProductId(), cartItem.getQuantity()) != 1) {
+                throw new ServiceException("商品库存不足或已下架: " + product.getProductName());
             }
 
             // 计算金额
             BigDecimal itemTotal = product.getPrice().multiply(new BigDecimal(cartItem.getQuantity()));
             totalAmount = totalAmount.add(itemTotal);
-            cartItemsToCheckout.add(cartItem);
+            cartItem.setProduct(product);
         }
 
         // 创建主订单
@@ -290,14 +297,14 @@ public class CartItemsServiceImpl implements ICartItemsService
         order.setCreateTime(DateUtils.getNowDate());
 
         int orderResult = ordersMapper.insertOrders(order);
-        if (orderResult <= 0) {
+        if (orderResult != 1) {
             throw new RuntimeException("创建订单失败");
         }
 
         // 创建订单项
         List<OrderItem> orderItems = new ArrayList<>();
         for (CartItems cartItem : cartItemsToCheckout) {
-            Products product = productsMapper.selectProductsByProductId(cartItem.getProductId());
+            Products product = cartItem.getProduct();
             BigDecimal itemTotal = product.getPrice().multiply(new BigDecimal(cartItem.getQuantity()));
 
             OrderItem orderItem = new OrderItem();
@@ -310,19 +317,15 @@ public class CartItemsServiceImpl implements ICartItemsService
             orderItem.setCreateTime(DateUtils.getNowDate());
 
             orderItems.add(orderItem);
-
-            // 更新商品库存
-            product.setStockQuantity(product.getStockQuantity() - cartItem.getQuantity());
-            productsMapper.updateProducts(product);
         }
 
         // 批量插入订单项
-        if (!orderItems.isEmpty()) {
-            orderItemMapper.batchInsertOrderItem(orderItems);
+        if (orderItemMapper.batchInsertOrderItem(orderItems) != orderItems.size()) {
+            throw new ServiceException("创建订单项失败");
         }
-
-        // 删除已结算的购物车项
-        cartItemsMapper.deleteCartItemsByCartIds(cartIds);
+        if (cartItemsMapper.deleteCartItemsByCartIds(cartIds) != cartIds.length) {
+            throw new ServiceException("购物车项已变更");
+        }
 
         Map<String, Object> result = new HashMap<>();
         result.put("orderNumber", orderNumber);

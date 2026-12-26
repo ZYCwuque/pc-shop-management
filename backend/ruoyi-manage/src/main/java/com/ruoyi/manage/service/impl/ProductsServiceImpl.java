@@ -1,6 +1,7 @@
 package com.ruoyi.manage.service.impl;
 
 import java.util.List;
+import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.common.utils.DateUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -41,6 +42,7 @@ public class ProductsServiceImpl implements IProductsService
     @Override
     public int insertProducts(Products products)
     {
+        validateStock(products);
         products.setCreateTime(DateUtils.getNowDate());
         return productsMapper.insertProducts(products);
     }
@@ -51,7 +53,19 @@ public class ProductsServiceImpl implements IProductsService
     @Override
     public int updateProducts(Products products)
     {
+        validateStock(products);
         return productsMapper.updateProducts(products);
+    }
+
+    @Override
+    public int updateProductStatus(Long productId, Long status) {
+        return productsMapper.updateProductStatus(productId, status);
+    }
+
+    private void validateStock(Products products) {
+        if (products.getStockQuantity() != null && products.getStockQuantity() < 0) {
+            throw new ServiceException("库存不能为负数");
+        }
     }
 
     /**
@@ -77,36 +91,11 @@ public class ProductsServiceImpl implements IProductsService
      */
     @Override
     public int updateProductsCategory(String oldCategory, String newCategory) {
-        // 查询所有属于该分类的商品
-        Products query = new Products();
-        query.setCategory(oldCategory);
-        List<Products> products = productsMapper.selectProductsList(query);
-
-        // 批量更新分类名称
-        int count = 0;
-        for (Products product : products) {
-            product.setCategory(newCategory);
-            count += productsMapper.updateProducts(product);
-        }
-        return count;
+        return productsMapper.updateProductsCategory(oldCategory, newCategory);
     }
 
-    /**
-     * 清空指定分类的商品分类字段
-     */
     @Override
     public int clearProductsCategory(String categoryName) {
-        // 查询所有属于该分类的商品
-        Products query = new Products();
-        query.setCategory(categoryName);
-        List<Products> products = productsMapper.selectProductsList(query);
-
-        // 批量清空分类字段
-        int count = 0;
-        for (Products product : products) {
-            product.setCategory(null);
-            count += productsMapper.updateProducts(product);
-        }
-        return count;
+        return productsMapper.updateProductsCategory(categoryName, null);
     }
 }

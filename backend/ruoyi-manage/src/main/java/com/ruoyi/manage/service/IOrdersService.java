@@ -68,4 +68,7 @@ public interface IOrdersService
      * 更新订单状态为已发货
      */
     public int updateOrderStatusToShipped(Long orderId);
+
+    /** 仅供退货售后审核通过时调用。 */
+    void completeReturn(Long orderId, Long itemId);
 }

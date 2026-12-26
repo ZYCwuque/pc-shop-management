@@ -93,11 +93,18 @@ public class AfterSalesController extends BaseController {
     @PutMapping
     public AjaxResult edit(@RequestBody AfterSales afterSales) {
         // 如果是buyer角色，只允许修改自己的售后记录
-        if (getUserId() != null && SecurityUtils.hasRole("buyer")) {
+        // hasRole 对 admin 也返回 true，管理角色不能落入买家限制。
+        if (getUserId() != null && SecurityUtils.hasRole("buyer")
+                && !SecurityUtils.hasRole("admin") && !SecurityUtils.hasRole("boss")
+                && !SecurityUtils.hasRole("Aftersales") && !SecurityUtils.hasRole("AfterSales")) {
             // 验证该售后记录是否属于当前用户
             AfterSales existingAfterSales = afterSalesService.selectAfterSalesByAfterSalesId(afterSales.getAfterSalesId());
             if (existingAfterSales == null || !existingAfterSales.getUserId().equals(getUserId())) {
                 return error("无权修改该售后记录");
+            }
+            String target = afterSales.getServiceStatus();
+            if (target != null && !target.isEmpty() && !"pending".equals(target) && !"cancelled".equals(target)) {
+                return error("买家只能撤销待处理的售后申请");
             }
         }
         return toAjax(afterSalesService.updateAfterSales(afterSales));

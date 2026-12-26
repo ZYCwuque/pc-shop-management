@@ -96,6 +96,25 @@
         where product_id = #{productId}
     </update>
 
+    <update id="updateProductStatus">
+        update tb_products set status = #{status} where product_id = #{productId}
+    </update>
+
+    <update id="deductStock">
+        update tb_products set stock_quantity = stock_quantity - #{quantity}
+        where product_id = #{productId} and status = 1
+          and #{quantity} > 0 and stock_quantity >= #{quantity}
+    </update>
+
+    <update id="restoreStock">
+        update tb_products set stock_quantity = stock_quantity + #{quantity}
+        where product_id = #{productId} and #{quantity} > 0 and stock_quantity is not null
+    </update>
+
+    <update id="updateProductsCategory">
+        update tb_products set category = #{newCategory,jdbcType=VARCHAR} where category = #{oldCategory}
+    </update>
+
     <delete id="deleteProductsByProductId" parameterType="Long">
         delete from tb_products where product_id = #{productId}
     </delete>
@@ -118,12 +137,5 @@
         select distinct category from tb_products where category is not null
     </select>
 
-    <update id="updateProductsCategory">
-        update tb_products set category = #{newCategory} where category = #{oldCategory}
-    </update>
-
-    <update id="clearProductsCategory">
-        update tb_products set category = null where category = #{categoryName}
-    </update>
     -->
 </mapper>

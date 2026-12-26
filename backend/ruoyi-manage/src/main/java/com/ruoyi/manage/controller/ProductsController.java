@@ -188,10 +188,9 @@ public class ProductsController extends BaseController
                 return AjaxResult.error("商品不存在");
             }
             System.out.println("上架前状态: " + product.getStatus());
-            product.setStatus(1L); // 1表示上架
-            int result = productsService.updateProducts(product);
+            int result = productsService.updateProductStatus(productId, 1L);
             System.out.println("上架操作结果: " + result);
-            if (result > 0) {
+            if (result == 1) {
                 return AjaxResult.success("上架成功");
             } else {
                 return AjaxResult.error("上架失败");
@@ -217,10 +216,9 @@ public class ProductsController extends BaseController
                 return AjaxResult.error("商品不存在");
             }
             System.out.println("下架前状态: " + product.getStatus());
-            product.setStatus(0L); // 0表示下架
-            int result = productsService.updateProducts(product);
+            int result = productsService.updateProductStatus(productId, 0L);
             System.out.println("下架操作结果: " + result);
-            if (result > 0) {
+            if (result == 1) {
                 return AjaxResult.success("下架成功");
             } else {
                 return AjaxResult.error("下架失败");
